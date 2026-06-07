@@ -24,8 +24,9 @@ static void handle_pc_data(const char *data, int len)
             cJSON *val = cJSON_GetObjectItem(root, "value");
             if (cJSON_IsNumber(val)) {
                 int t = (int)val->valuedouble;
-                ESP_LOGI(TAG, "Theme switch: %d", t);
+                ESP_LOGI(TAG, "Theme switch received: %d, calling app_state_set_theme", t);
                 app_state_set_theme(t);
+                ESP_LOGI(TAG, "Theme switch: app_state_set_theme done");
             }
         }
         cJSON_Delete(root);

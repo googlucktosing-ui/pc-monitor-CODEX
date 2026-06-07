@@ -910,13 +910,15 @@ static void ui_refresh(void)
     if (st.theme != s_theme_id) {
         int old_theme = s_theme_id;
         s_theme_id = st.theme;
-        if (old_theme == 2) { game_theme_destroy(); }
         if (s_theme_id == 2) {
+            /* Switch to game theme: clean screen, create widgets on current screen */
             lv_obj_clean(lv_scr_act());
             game_theme_create();
             s_show_weather_clock = false;
             return;
         }
+        /* Switch to classic theme: destroy game widgets, recreate classic */
+        if (old_theme == 2) { game_theme_destroy(); }
         lv_obj_clean(lv_scr_act());
         create_ui();
         return;
@@ -962,12 +964,6 @@ static void ui_task(void *arg)
     while (1) {
 
         lv_task_handler();
-        /* TEST */
-        static int s_test_cnt = 0;
-        s_test_cnt++;
-        if (s_test_cnt == 1000) {
-            app_state_set_theme(2);
-        }
 
         if (xTaskGetTickCount() - last_refresh >= pdMS_TO_TICKS(APP_UI_REFRESH_MS)) {
 
@@ -989,7 +985,7 @@ void app_ui_start(void)
 
 {
 
-    xTaskCreatePinnedToCore(ui_task, "ui_task", 16384, NULL, 5, NULL, 0);
+    xTaskCreatePinnedToCore(ui_task, "ui_task", 24576, NULL, 5, NULL, 0);
 
 }
 
