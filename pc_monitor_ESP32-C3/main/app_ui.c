@@ -800,223 +800,7 @@ static bool s_show_weather_clock = true;  /* which page is visible */
 
 
 
-static void create_pc_monitor_hud(lv_obj_t *parent)
-{
-    lv_obj_set_style_bg_color(parent, lv_color_hex(0x0A0A0A), 0);
-    lv_color_t border_clr = lv_color_hex(0x00E5FF);
-
-    /* === Top status bar: left + center + right (no separators) === */
-    s_pc_disk_bar = lv_label_create(parent);
-    lv_label_set_text(s_pc_disk_bar, "--.-C  --%");
-    lv_obj_set_style_text_color(s_pc_disk_bar, lv_color_hex(0x00E5FF), 0);
-    lv_obj_set_style_text_font(s_pc_disk_bar, &lv_font_montserrat_14, 0);
-    lv_obj_align(s_pc_disk_bar, LV_ALIGN_TOP_LEFT, 5, 2);
-    s_pc_time_label = lv_label_create(parent);
-    lv_label_set_text(s_pc_time_label, "--:--");
-    lv_obj_set_style_text_color(s_pc_time_label, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_set_style_text_font(s_pc_time_label, &lv_font_montserrat_14, 0);
-    lv_obj_align(s_pc_time_label, LV_ALIGN_TOP_RIGHT, -5, 2);
-
-    /* === Row 1: FPS + CPU cards (h=84) === */
-    lv_obj_t *fps_card = lv_obj_create(parent);
-    lv_obj_set_size(fps_card, 115, 84);
-    lv_obj_set_style_bg_color(fps_card, lv_color_hex(0x1A1A2E), 0);
-    lv_obj_set_style_border_width(fps_card, 1, 0);
-    lv_obj_set_style_border_color(fps_card, border_clr, 0);
-    lv_obj_set_style_radius(fps_card, 3, 0);
-    lv_obj_set_style_pad_all(fps_card, 0, 0);
-    lv_obj_align(fps_card, LV_ALIGN_TOP_LEFT, 5, 18);
-    lv_obj_t *fps_title = lv_label_create(fps_card);
-    lv_label_set_text(fps_title, "FPS");
-    lv_obj_set_style_text_color(fps_title, lv_color_hex(0xFF6D00), 0);
-    lv_obj_set_style_text_font(fps_title, &lv_font_montserrat_14, 0);
-    lv_obj_align(fps_title, LV_ALIGN_TOP_LEFT, 8, 4);
-    s_pc_cpu_val = lv_label_create(fps_card);
-    lv_label_set_text(s_pc_cpu_val, "144");
-    lv_obj_set_style_text_color(s_pc_cpu_val, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_set_style_text_font(s_pc_cpu_val, &lv_font_montserrat_28, 0);
-    lv_obj_align(s_pc_cpu_val, LV_ALIGN_TOP_LEFT, 8, 22);
-
-    /* GPU usage subtitle below FPS */
-    s_pc_net_label = lv_label_create(fps_card);
-    lv_label_set_text(s_pc_net_label, "GPU--%");
-    lv_obj_set_style_text_color(s_pc_net_label, lv_color_hex(0x9E9E9E), 0);
-    lv_obj_set_style_text_font(s_pc_net_label, &lv_font_montserrat_14, 0);
-    lv_obj_align(s_pc_net_label, LV_ALIGN_TOP_LEFT, 8, 54);
-
-    lv_obj_t *cpu_card = lv_obj_create(parent);
-    lv_obj_set_size(cpu_card, 115, 84);
-    lv_obj_set_style_bg_color(cpu_card, lv_color_hex(0x1A1A2E), 0);
-    lv_obj_set_style_border_width(cpu_card, 1, 0);
-    lv_obj_set_style_border_color(cpu_card, border_clr, 0);
-    lv_obj_set_style_radius(cpu_card, 3, 0);
-    lv_obj_set_style_pad_all(cpu_card, 0, 0);
-    lv_obj_align(cpu_card, LV_ALIGN_TOP_RIGHT, -5, 18);
-    lv_obj_t *ct_title = lv_label_create(cpu_card);
-    lv_label_set_text(ct_title, "CPU TEMP");
-    lv_obj_set_style_text_color(ct_title, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_set_style_text_font(ct_title, &lv_font_montserrat_14, 0);
-    lv_obj_align(ct_title, LV_ALIGN_TOP_LEFT, 8, 4);
-    s_pc_gpu_title = lv_label_create(cpu_card);
-    lv_label_set_text(s_pc_gpu_title, "--\302\260C");
-    lv_obj_set_style_text_color(s_pc_gpu_title, lv_color_hex(0x00E5FF), 0);
-    lv_obj_set_style_text_font(s_pc_gpu_title, &lv_font_montserrat_18, 0);
-    lv_obj_align(s_pc_gpu_title, LV_ALIGN_TOP_LEFT, 8, 24);
-    lv_obj_t *cl_title = lv_label_create(cpu_card);
-    lv_label_set_text(cl_title, "CPU LOAD");
-    lv_obj_set_style_text_color(cl_title, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_set_style_text_font(cl_title, &lv_font_montserrat_14, 0);
-    lv_obj_align(cl_title, LV_ALIGN_TOP_LEFT, 8, 46);
-    s_pc_mem_label = lv_label_create(cpu_card);
-    lv_label_set_text(s_pc_mem_label, "--%");
-    lv_obj_set_style_text_color(s_pc_mem_label, lv_color_hex(0x00E5FF), 0);
-    lv_obj_set_style_text_font(s_pc_mem_label, &lv_font_montserrat_18, 0);
-    lv_obj_align(s_pc_mem_label, LV_ALIGN_TOP_LEFT, 8, 64);
-
-    /* === Row 2: GPU TEMP | RAM USED | CPU CLOCK (h=96) === */
-    lv_obj_t *gpu_card = lv_obj_create(parent);
-    lv_obj_set_size(gpu_card, 72, 96);
-    lv_obj_set_style_bg_color(gpu_card, lv_color_hex(0x1A1A2E), 0);
-    lv_obj_set_style_border_width(gpu_card, 1, 0);
-    lv_obj_set_style_border_color(gpu_card, border_clr, 0);
-    lv_obj_set_style_radius(gpu_card, 3, 0);
-    lv_obj_set_style_pad_all(gpu_card, 0, 0);
-    lv_obj_align(gpu_card, LV_ALIGN_TOP_LEFT, 5, 106);
-    lv_obj_t *gt_title = lv_label_create(gpu_card);
-    lv_label_set_text(gt_title, "GPU\nTEMP");
-    lv_obj_set_style_text_color(gt_title, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_set_style_text_font(gt_title, &lv_font_montserrat_14, 0);
-    lv_obj_align(gt_title, LV_ALIGN_TOP_MID, 0, 5);
-    s_pc_gpu_val = lv_label_create(gpu_card);
-    lv_label_set_text(s_pc_gpu_val, "--\302\260C");
-    lv_obj_set_style_text_color(s_pc_gpu_val, lv_color_hex(0x00E5FF), 0);
-    lv_obj_set_style_text_font(s_pc_gpu_val, &lv_font_montserrat_18, 0);
-    lv_obj_align(s_pc_gpu_val, LV_ALIGN_TOP_LEFT, 14, 66);
-
-    /* RAM USED card (center) - compact layout */
-    lv_obj_t *ram_card = lv_obj_create(parent);
-    lv_obj_set_size(ram_card, 82, 96);
-    lv_obj_set_style_bg_color(ram_card, lv_color_hex(0x1A1A2E), 0);
-    lv_obj_set_style_border_width(ram_card, 1, 0);
-    lv_obj_set_style_border_color(ram_card, border_clr, 0);
-    lv_obj_set_style_radius(ram_card, 3, 0);
-    lv_obj_set_style_pad_all(ram_card, 0, 0);
-    lv_obj_align(ram_card, LV_ALIGN_TOP_LEFT, 79, 106);
-    lv_obj_t *ru_title = lv_label_create(ram_card);
-    lv_label_set_text(ru_title, "RAM\nUSED");
-    lv_obj_set_style_text_color(ru_title, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_set_style_text_font(ru_title, &lv_font_montserrat_14, 0);
-    lv_obj_align(ru_title, LV_ALIGN_TOP_MID, 0, 5);
-    s_pc_gpu_temp_label = lv_label_create(ram_card);
-    lv_label_set_text(s_pc_gpu_temp_label, "--%");
-    lv_obj_set_style_text_color(s_pc_gpu_temp_label, lv_color_hex(0x00FFCC), 0);
-    lv_obj_set_style_text_font(s_pc_gpu_temp_label, &lv_font_montserrat_28, 0);
-    lv_obj_align(s_pc_gpu_temp_label, LV_ALIGN_TOP_MID, 0, 42);
-
-    /* CPU CLOCK card (right) */
-    lv_obj_t *clk_card = lv_obj_create(parent);
-    lv_obj_set_size(clk_card, 72, 96);
-    lv_obj_set_style_bg_color(clk_card, lv_color_hex(0x1A1A2E), 0);
-    lv_obj_set_style_border_width(clk_card, 1, 0);
-    lv_obj_set_style_border_color(clk_card, border_clr, 0);
-    lv_obj_set_style_radius(clk_card, 3, 0);
-    lv_obj_set_style_pad_all(clk_card, 0, 0);
-    lv_obj_align(clk_card, LV_ALIGN_TOP_LEFT, 163, 106);
-    lv_obj_t *cc_title = lv_label_create(clk_card);
-    lv_label_set_text(cc_title, "CPU\nCLOCK");
-    lv_obj_set_style_text_color(cc_title, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_set_style_text_font(cc_title, &lv_font_montserrat_14, 0);
-    lv_obj_align(cc_title, LV_ALIGN_TOP_MID, 0, 5);
-    /* Value (big) + MHz below (small) */
-    s_pc_disk_label = lv_label_create(clk_card);
-    lv_label_set_text(s_pc_disk_label, "----");
-    lv_obj_set_style_text_color(s_pc_disk_label, lv_color_hex(0x00E5FF), 0);
-    lv_obj_set_style_text_font(s_pc_disk_label, &lv_font_montserrat_18, 0);
-    lv_obj_align(s_pc_disk_label, LV_ALIGN_TOP_LEFT, 8, 54);
-    lv_obj_t *mhz_lbl = lv_label_create(clk_card);
-    lv_label_set_text(mhz_lbl, "MHz");
-    lv_obj_set_style_text_color(mhz_lbl, lv_color_hex(0x9E9E9E), 0);
-    lv_obj_set_style_text_font(mhz_lbl, &lv_font_montserrat_14, 0);
-    lv_obj_align_to(mhz_lbl, s_pc_disk_label, LV_ALIGN_OUT_BOTTOM_LEFT, 6, 1);
-
-    /* === Bottom bar: single row, compact labels === */
-    lv_obj_t *bot_card = lv_obj_create(parent);
-    lv_obj_set_size(bot_card, 224, 56);
-    lv_obj_set_style_bg_color(bot_card, lv_color_hex(0x1A1A2E), 0);
-    lv_obj_set_style_border_width(bot_card, 1, 0);
-    lv_obj_set_style_border_color(bot_card, border_clr, 0);
-    lv_obj_set_style_radius(bot_card, 3, 0);
-    lv_obj_set_style_pad_all(bot_card, 6, 0);
-    lv_obj_align(bot_card, LV_ALIGN_TOP_MID, 0, 184);
-    /* Line 1: GPU + value */
-    s_pc_cpu_bar = lv_label_create(bot_card);
-    lv_label_set_text(s_pc_cpu_bar, "GPU:-- MHz");
-    lv_obj_set_style_text_color(s_pc_cpu_bar, lv_color_hex(0x00E5FF), 0);
-    lv_obj_set_style_text_font(s_pc_cpu_bar, &lv_font_montserrat_14, 0);
-    lv_obj_align(s_pc_cpu_bar, LV_ALIGN_TOP_LEFT, 6, 4);
-    /* Line 2: FAN + value (below GPU) */
-    s_pc_dht11_label = lv_label_create(bot_card);
-    lv_label_set_text(s_pc_dht11_label, "FAN:---- RPM");
-    lv_obj_set_style_text_color(s_pc_dht11_label, lv_color_hex(0x00E5FF), 0);
-    lv_obj_set_style_text_font(s_pc_dht11_label, &lv_font_montserrat_14, 0);
-    lv_obj_align_to(s_pc_dht11_label, s_pc_cpu_bar, LV_ALIGN_OUT_BOTTOM_LEFT, 0, 2);
-}
-
-
-
-static void refresh_pc_monitor_hud(void)
-{
-    app_state_t st; char buf[64];
-    app_state_get(&st);
-    lv_label_set_text(s_pc_time_label, st.time_valid ? st.time_text : "--:--");
-snprintf(buf, sizeof(buf), "%.0f", st.cpu_usage);
-    lv_label_set_text(s_pc_cpu_val, buf);
-    if (st.pc_connected && st.gpu_name[0]!=0 && st.gpu_name[0]!='-')
-        snprintf(buf, sizeof(buf), "GPU %.0f%%", st.gpu_usage);
-    else snprintf(buf, sizeof(buf), "GPU--%%");
-    lv_label_set_text(s_pc_net_label, buf);
-    if (st.cpu_temp > 0) snprintf(buf, sizeof(buf), "%.0f\302\260C", st.cpu_temp);
-    else snprintf(buf, sizeof(buf), "--\302\260C");
-    lv_label_set_text(s_pc_gpu_title, buf);
-    snprintf(buf, sizeof(buf), "%.0f%%", st.cpu_usage);
-    lv_label_set_text(s_pc_mem_label, buf);
-    if (st.pc_connected && st.gpu_name[0]!=0 && st.gpu_name[0]!='-') {
-        if (st.gpu_temp > 0) snprintf(buf, sizeof(buf), "%.0f\302\260C", st.gpu_temp);
-        else snprintf(buf, sizeof(buf), "--\302\260C");
-        lv_obj_clear_flag(s_pc_gpu_val, LV_OBJ_FLAG_HIDDEN);
-    } else { snprintf(buf, sizeof(buf), "--\302\260C"); }
-    lv_label_set_text(s_pc_gpu_val, buf);
-    if (st.mem_total > 0) {
-        int pct = (int)((st.mem_used/st.mem_total*100)+0.5f);
-        snprintf(buf, sizeof(buf), "%d%%", pct);
-    } else { snprintf(buf, sizeof(buf), "--%%"); }
-    lv_label_set_text(s_pc_gpu_temp_label, buf);
-
-    /* CPU CLOCK: value only (MHz is a separate label below) */
-    float approx_mhz = 800.0f + (st.cpu_usage / 100.0f) * 3200.0f;
-    snprintf(buf, sizeof(buf), "%.0f", approx_mhz);
-    lv_label_set_text(s_pc_disk_label, buf);
-    /* Bottom bar: GPU value only (label separate) */
-    if (st.pc_connected && st.gpu_name[0]!=0 && st.gpu_name[0]!='-') {
-        float gclk = 800.0f + (st.gpu_usage / 100.0f) * 1200.0f;
-        snprintf(buf, sizeof(buf), "GPU:%.0f MHz", gclk);
-    } else { snprintf(buf, sizeof(buf), "GPU:-- MHz"); }
-    lv_label_set_text(s_pc_cpu_bar, buf);
-    /* Bottom bar: FAN value */
-    if (st.cpu_temp > 0) {
-        float rpm = 800.0f + (st.cpu_temp / 100.0f) * 2000.0f;
-        snprintf(buf, sizeof(buf), "FAN:%.0f RPM", rpm);
-    } else { snprintf(buf, sizeof(buf), "FAN:---- RPM"); }
-    lv_label_set_text(s_pc_dht11_label, buf);
-    /* Top bar left: DHT11 data */
-    if (st.sensor_valid) snprintf(buf, sizeof(buf), "%d.%dC  %d%%", st.indoor_temp_x10/10, st.indoor_temp_x10%10, st.indoor_hum);
-    else snprintf(buf, sizeof(buf), "--.-C  --%%");
-    lv_label_set_text(s_pc_disk_bar, buf);
-}
-
-
 static void create_pc_monitor_ui(lv_obj_t *parent) {
-    if (s_theme_id == 1) { create_pc_monitor_hud(parent); return; }
     if (s_theme_id == 2) {
         lv_obj_add_flag(parent, LV_OBJ_FLAG_HIDDEN);
         return;
@@ -1025,7 +809,6 @@ static void create_pc_monitor_ui(lv_obj_t *parent) {
 }
 
 static void refresh_pc_monitor(void) {
-    if (s_theme_id == 1) { refresh_pc_monitor_hud(); return; }
     if (s_theme_id == 2) { game_theme_refresh(); return; }
     refresh_pc_monitor_classic();
 }
@@ -1179,6 +962,12 @@ static void ui_task(void *arg)
     while (1) {
 
         lv_task_handler();
+        /* TEST */
+        static int s_test_cnt = 0;
+        s_test_cnt++;
+        if (s_test_cnt == 1000) {
+            app_state_set_theme(2);
+        }
 
         if (xTaskGetTickCount() - last_refresh >= pdMS_TO_TICKS(APP_UI_REFRESH_MS)) {
 
