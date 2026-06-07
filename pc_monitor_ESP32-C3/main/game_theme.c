@@ -28,6 +28,11 @@ void game_theme_destroy(void)
 {
     if (!s_created) return;
     ui_destroy();
+    /* Clean up initial_actions object */
+    if (ui____initial_actions0) {
+        lv_obj_del(ui____initial_actions0);
+        ui____initial_actions0 = NULL;
+    }
     s_created = false;
     ESP_LOGI(TAG, "Game theme screen destroyed");
 }
