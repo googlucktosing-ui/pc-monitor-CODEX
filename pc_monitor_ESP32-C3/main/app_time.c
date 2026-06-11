@@ -27,7 +27,8 @@ static void update_time_state(bool valid)
 
     strftime(time_text, sizeof(time_text), "%H:%M", &timeinfo);
     strftime(date, sizeof(date), "%m/%d", &timeinfo);
-    strftime(weekday, sizeof(weekday), "%a", &timeinfo);
+    const char *cn_weekdays[] = {"周日","周一","周二","周三","周四","周五","周六"};
+    snprintf(weekday, sizeof(weekday), "%s", cn_weekdays[timeinfo.tm_wday]);
     app_state_set_time(time_text, date, weekday, valid);
 }
 

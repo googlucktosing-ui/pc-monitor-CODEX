@@ -6,6 +6,7 @@
 #include <stdio.h>
 
 #include <string.h>
+#include <time.h>
 
 #include "freertos/FreeRTOS.h"
 
@@ -21,10 +22,14 @@
 
 #include "app_state.h"
 #include "game_theme.h"
+#include "weather_theme.h"
+#include "weather_theme_tech.h"
+static const char *APPUI_TAG = "app_ui";
 
 
 
-/* ���� Screen dimensions ���� */
+
+/* 锟斤拷锟斤拷 Screen dimensions 锟斤拷锟斤拷 */
 
 #define SCR_W 240
 
@@ -32,7 +37,7 @@
 
 
 
-/* ���� Color palette ���� */
+/* 锟斤拷锟斤拷 Color palette 锟斤拷锟斤拷 */
 
 #define CLR_BG       lv_color_hex(0x0F172A)
 
@@ -64,26 +69,13 @@
 
 
 
-/* ���� Weather Clock widgets ���� */
+/* 锟斤拷锟斤拷 Weather Clock widgets 锟斤拷锟斤拷 */
+
 
 static lv_obj_t *s_wc_cont;           /* container for whole weather clock */
 
-static lv_obj_t *s_wc_time;
 
-static lv_obj_t *s_wc_date;
-
-static lv_obj_t *s_wc_wifi_label;
-
-static lv_obj_t *s_wc_indoor_temp;
-
-static lv_obj_t *s_wc_hum;
-
-static lv_obj_t *s_wc_indoor_title;
-static lv_obj_t *s_wc_weather;
-
-
-
-/* ���� PC Monitor widgets ���� */
+/* 锟斤拷锟斤拷 PC Monitor widgets 锟斤拷锟斤拷 */
 
 static lv_obj_t *s_pc_cont;           /* container for whole PC monitor */
 
@@ -117,290 +109,77 @@ static lv_obj_t *s_pc_net_label;
 static lv_obj_t *s_pc_dht11_label;
 /* Theme state */
 static int s_theme_id = 0;
+static int s_weather_theme_id = 0;
 
-/* �T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T
+/* 锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋
 
-   ���� Weather Clock UI ����
+   锟斤拷锟斤拷 Weather Clock UI 锟斤拷锟斤拷
 
-   �T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T */
+   锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋 */
+
 
 
 
 static void create_weather_clock_classic(lv_obj_t *parent)
-
 {
-
-    /* Big time */
-
-    s_wc_time = lv_label_create(parent);
-
-    lv_label_set_text(s_wc_time, "--:--");
-
-    lv_obj_set_style_text_color(s_wc_time, lv_color_hex(0xF9FAFB), 0);
-
-    lv_obj_set_style_text_font(s_wc_time, &lv_font_montserrat_28, 0);
-
-    lv_obj_align(s_wc_time, LV_ALIGN_TOP_LEFT, 18, 14);
-
-
-
-    /* WiFi indicator */
-
-    s_wc_wifi_label = lv_label_create(parent);
-
-    lv_label_set_text(s_wc_wifi_label, "OFF");
-
-    lv_obj_set_style_text_color(s_wc_wifi_label, lv_color_hex(0x93C5FD), 0);
-
-    lv_obj_set_style_text_font(s_wc_wifi_label, &lv_font_montserrat_14, 0);
-
-    lv_obj_align(s_wc_wifi_label, LV_ALIGN_TOP_RIGHT, -18, 18);
-
-
-
-    /* Date + weekday */
-
-    s_wc_date = lv_label_create(parent);
-
-    lv_label_set_text(s_wc_date, "---  --/--");
-
-    lv_obj_set_style_text_color(s_wc_date, lv_color_hex(0x9CA3AF), 0);
-
-    lv_obj_set_style_text_font(s_wc_date, &lv_font_montserrat_14, 0);
-
-    lv_obj_align(s_wc_date, LV_ALIGN_TOP_LEFT, 20, 52);
-
-
-
-    /* Divider */
-
-    lv_obj_t *line = lv_obj_create(parent);
-
-    lv_obj_set_size(line, 200, 2);
-
-    lv_obj_set_style_bg_color(line, lv_color_hex(0x374151), 0);
-
-    lv_obj_set_style_border_width(line, 0, 0);
-
-    lv_obj_set_style_pad_all(line, 0, 0);
-
-    lv_obj_align(line, LV_ALIGN_TOP_MID, 0, 78);
-
-
-
-    /* INDOOR title */
-
-    s_wc_indoor_title = lv_label_create(parent);
-
-    lv_label_set_text(s_wc_indoor_title, "INDOOR");
-
-    lv_obj_set_style_text_color(s_wc_indoor_title, lv_color_hex(0x60A5FA), 0);
-
-    lv_obj_set_style_text_font(s_wc_indoor_title, &lv_font_montserrat_14, 0);
-
-    lv_obj_align(s_wc_indoor_title, LV_ALIGN_TOP_LEFT, 20, 94);
-
-
-
-    /* Indoor temperature (large) */
-
-    s_wc_indoor_temp = lv_label_create(parent);
-
-    lv_label_set_text(s_wc_indoor_temp, "--.- C");
-
-    lv_obj_set_style_text_color(s_wc_indoor_temp, lv_color_hex(0xF9FAFB), 0);
-
-    lv_obj_set_style_text_font(s_wc_indoor_temp, &lv_font_montserrat_28, 0);
-
-    lv_obj_align(s_wc_indoor_temp, LV_ALIGN_TOP_LEFT, 20, 118);
-
-
-
-    /* Humidity */
-
-    s_wc_hum = lv_label_create(parent);
-
-    lv_label_set_text(s_wc_hum, "Humidity  --%");
-
-    lv_obj_set_style_text_color(s_wc_hum, lv_color_hex(0xD1D5DB), 0);
-
-    lv_obj_set_style_text_font(s_wc_hum, &lv_font_montserrat_18, 0);
-
-    lv_obj_align(s_wc_hum, LV_ALIGN_TOP_LEFT, 22, 158);
-
-
-
-    /* Outdoor weather (scrolling) */
-
-    s_wc_weather = lv_label_create(parent);
-
-    lv_label_set_text(s_wc_weather, "Weather sync...");
-
-    lv_obj_set_width(s_wc_weather, 238);
-
-    lv_label_set_long_mode(s_wc_weather, LV_LABEL_LONG_SCROLL_CIRCULAR);
-
-    lv_obj_set_style_text_color(s_wc_weather, CLR_WEATHER, 0);
-
-    lv_obj_set_style_text_font(s_wc_weather, &lv_font_montserrat_18, 0);
-
-    lv_obj_align(s_wc_weather, LV_ALIGN_BOTTOM_LEFT, 20, -38);
-
+    (void)parent;
+    weather_theme_create(parent);
 }
-
-
 
 static void refresh_weather_clock_classic(void)
-
 {
-
-    app_state_t st;
-
-    char buf[128];
-
-
-
-    app_state_get(&st);
-
-
-
-    /* Time */
-
-    lv_label_set_text(s_wc_time, st.time_valid ? st.time_text : "--:--");
-
-
-
-    /* WiFi */
-
-    lv_label_set_text(s_wc_wifi_label, st.wifi_connected ? "WiFi" : "OFF");
-
-
-
-    /* Date */
-
-    snprintf(buf, sizeof(buf), "%s  %s", st.weekday, st.date);
-
-    lv_label_set_text(s_wc_date, buf);
-
-
-
-    /* Indoor temp */
-
-    if (st.sensor_valid) {
-
-        snprintf(buf, sizeof(buf), "%d.%d C", st.indoor_temp_x10 / 10, st.indoor_temp_x10 % 10);
-
-    } else {
-
-        snprintf(buf, sizeof(buf), "--.- C");
-
-    }
-
-    lv_label_set_text(s_wc_indoor_temp, buf);
-
-
-
-    /* Humidity */
-
-    if (st.sensor_valid) {
-
-        snprintf(buf, sizeof(buf), "Humidity  %d%%", st.indoor_hum);
-
-    } else {
-
-        snprintf(buf, sizeof(buf), "Humidity  --%%");
-
-    }
-
-    lv_label_set_text(s_wc_hum, buf);
-
-
-
-    /* Weather */
-
-    if (st.weather_valid) {
-
-        snprintf(buf, sizeof(buf), "%s  %s  %d C", st.city, st.weather_text, st.outdoor_temp);
-
-    } else if (st.wifi_connected) {
-
-        snprintf(buf, sizeof(buf), "%s  Weather sync...", st.city);
-
-    } else {
-
-        snprintf(buf, sizeof(buf), "%s  Offline", st.city);
-
-    }
-
-    lv_label_set_text(s_wc_weather, buf);
-
+    weather_theme_refresh();
 }
 
+static void create_weather_clock_tech(lv_obj_t *parent)
+{
+    weather_theme_tech_create(parent);
+}
 
+static void refresh_weather_clock_tech(void)
+{
+    weather_theme_tech_refresh();
+}
 
-
-
-/* �T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T
-
-   ���� PC Monitor UI ����
-
-   �T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T */
+static void destroy_weather_clock_by_id(int theme_id)
+{
+    if (theme_id == 1) {
+        weather_theme_tech_destroy();
+    } else {
+        weather_theme_destroy();
+    }
+}
 
 
 
 static lv_obj_t *status_dot_create(lv_obj_t *parent, lv_coord_t x, lv_coord_t y)
-
 {
-
     lv_obj_t *dot = lv_obj_create(parent);
-
     lv_obj_set_size(dot, 8, 8);
-
     lv_obj_set_style_bg_color(dot, CLR_OFF, 0);
-
     lv_obj_set_style_border_width(dot, 0, 0);
-
     lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
-
     lv_obj_set_style_pad_all(dot, 0, 0);
-
     lv_obj_align(dot, LV_ALIGN_TOP_LEFT, x, y);
-
     return dot;
-
 }
-
-
 
 static lv_obj_t *compact_bar_create(lv_obj_t *parent, lv_coord_t x, lv_coord_t y,
-
                                      lv_coord_t w, lv_color_t color)
-
 {
-
     lv_obj_t *bar = lv_bar_create(parent);
-
     lv_obj_set_size(bar, w, 10);
-
     lv_obj_set_style_bg_color(bar, lv_color_hex(0x334155), 0);
-
     lv_obj_set_style_bg_color(bar, color, LV_PART_INDICATOR);
-
     lv_bar_set_range(bar, 0, 100);
-
     lv_obj_align(bar, LV_ALIGN_TOP_LEFT, x, y);
-
     return bar;
-
 }
-
-
-
 static void create_pc_monitor_classic(lv_obj_t *parent)
 
 {
 
-    /* ���� Top bar: time ���� */
+    /* 锟斤拷锟斤拷 Top bar: time 锟斤拷锟斤拷 */
 
     s_pc_time_label = lv_label_create(parent);
 
@@ -444,7 +223,7 @@ static void create_pc_monitor_classic(lv_obj_t *parent)
 
 
 
-    /* ���� Divider line ���� */
+    /* 锟斤拷锟斤拷 Divider line 锟斤拷锟斤拷 */
 
     lv_obj_t *line = lv_obj_create(parent);
 
@@ -460,7 +239,7 @@ static void create_pc_monitor_classic(lv_obj_t *parent)
 
 
 
-    /* ���� CPU Card ���� */
+    /* 锟斤拷锟斤拷 CPU Card 锟斤拷锟斤拷 */
 
     lv_obj_t *cpu_card = lv_obj_create(parent);
 
@@ -518,7 +297,7 @@ static void create_pc_monitor_classic(lv_obj_t *parent)
 
 
 
-    /* ���� GPU Card ���� */
+    /* 锟斤拷锟斤拷 GPU Card 锟斤拷锟斤拷 */
 
     lv_obj_t *gpu_card = lv_obj_create(parent);
 
@@ -577,7 +356,7 @@ static void create_pc_monitor_classic(lv_obj_t *parent)
     
 
 
-    /* ���� Memory section ���� */
+    /* 锟斤拷锟斤拷 Memory section 锟斤拷锟斤拷 */
 
     s_pc_mem_label = lv_label_create(parent);
 
@@ -595,7 +374,7 @@ static void create_pc_monitor_classic(lv_obj_t *parent)
 
 
 
-    /* ���� Disk section ���� */
+    /* 锟斤拷锟斤拷 Disk section 锟斤拷锟斤拷 */
 
     s_pc_disk_label = lv_label_create(parent);
 
@@ -613,7 +392,7 @@ static void create_pc_monitor_classic(lv_obj_t *parent)
 
 
 
-    /* ���� Network ���� */
+    /* 锟斤拷锟斤拷 Network 锟斤拷锟斤拷 */
 
     s_pc_net_label = lv_label_create(parent);
 
@@ -787,11 +566,11 @@ static void refresh_pc_monitor_classic(void)
 
 
 
-/* �T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T
+/* 锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋
 
-   ���� Mode switching & main UI task ����
+   锟斤拷锟斤拷 Mode switching & main UI task 锟斤拷锟斤拷
 
-   �T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T�T */
+   锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋锟絋 */
 
 
 
@@ -814,11 +593,27 @@ static void refresh_pc_monitor(void) {
 }
 
 static void create_weather_clock_ui_dispatch(lv_obj_t *parent) {
-    create_weather_clock_classic(parent);
+    if (s_weather_theme_id == 1) {
+        create_weather_clock_tech(parent);
+    } else {
+        create_weather_clock_classic(parent);
+    }
 }
 
 static void refresh_weather_clock_dispatch(void) {
-    refresh_weather_clock_classic();
+    if (s_weather_theme_id == 1) {
+        refresh_weather_clock_tech();
+    } else {
+        refresh_weather_clock_classic();
+    }
+}
+
+static void recreate_weather_clock_ui(int old_weather_theme_id)
+{
+    if (!s_wc_cont) return;
+    destroy_weather_clock_by_id(old_weather_theme_id);
+    lv_obj_clean(s_wc_cont);
+    create_weather_clock_ui_dispatch(s_wc_cont);
 }
 
 
@@ -871,6 +666,8 @@ static void create_ui(void)
 
 
 
+
+
     /* PC monitor page container */
 
     s_pc_cont = lv_obj_create(scr);
@@ -909,9 +706,12 @@ static void ui_refresh(void)
     /* Check for theme change */
     if (st.theme != s_theme_id) {
         int old_theme = s_theme_id;
+        int old_weather_theme = s_weather_theme_id;
         s_theme_id = st.theme;
+        s_weather_theme_id = st.weather_theme;
         if (s_theme_id == 2) {
             /* Switch to game theme: clean screen, create widgets on current screen */
+            destroy_weather_clock_by_id(old_weather_theme);
             lv_obj_clean(lv_scr_act());
             game_theme_create();
             s_show_weather_clock = false;
@@ -922,6 +722,14 @@ static void ui_refresh(void)
         lv_obj_clean(lv_scr_act());
         create_ui();
         return;
+    }
+
+    if (st.weather_theme != s_weather_theme_id) {
+        int old_weather_theme = s_weather_theme_id;
+        s_weather_theme_id = st.weather_theme;
+        if (s_theme_id != 2) {
+            recreate_weather_clock_ui(old_weather_theme);
+        }
     }
 
 
@@ -949,13 +757,17 @@ static void ui_task(void *arg)
 
     (void)arg;
 
+    app_state_t st;
+    app_state_get(&st);
+    s_theme_id = st.theme;
+    s_weather_theme_id = st.weather_theme;
 
-
-    lv_port_init();
-
-    st7789_lcd_backlight(true);
-
-    create_ui();
+    if (s_theme_id == 2) {
+        game_theme_create();
+        s_show_weather_clock = false;
+    } else {
+        create_ui();
+    }
 
 
 
@@ -982,12 +794,17 @@ static void ui_task(void *arg)
 
 
 void app_ui_start(void)
-
 {
-
-    xTaskCreatePinnedToCore(ui_task, "ui_task", 24576, NULL, 5, NULL, 0);
-
+    ESP_LOGI(APPUI_TAG, "Creating ui_task...");
+    BaseType_t ret = xTaskCreatePinnedToCore(ui_task, "ui_task", 24576, NULL, 10, NULL, 0);
+    if (ret != pdPASS) {
+        ESP_LOGE(APPUI_TAG, "FAILED to create ui_task! ret=%d", ret);
+    }
 }
+
+
+
+
 
 
 

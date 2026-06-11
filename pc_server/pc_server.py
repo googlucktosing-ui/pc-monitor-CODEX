@@ -94,6 +94,10 @@ import socket
 
 
 
+import threading
+
+
+
 
 
 
@@ -149,6 +153,14 @@ except ImportError:
 _cpu_cache = {"val": 0.0, "time": 0.0, "ttl": 8.0}
 
 
+def _cache_cpu_temp(val):
+    import time as _ct
+    val = round(float(val), 1)
+    _cpu_cache["val"] = val
+    _cpu_cache["time"] = _ct.time()
+    return val
+
+
 def get_cpu_temp():
 
     """Return CPU temperature in Celsius. Tries multiple methods, returns 0 if unavailable."""
@@ -170,7 +182,7 @@ def get_cpu_temp():
                 if line.isdigit():
                     val = int(line) / 10.0 - 273.15
                     if val > 0:
-                        return round(val, 1)
+                        return _cache_cpu_temp(val)
     except Exception:
         pass
 
@@ -186,7 +198,7 @@ def get_cpu_temp():
                 if line.isdigit():
                     val = int(line) / 10.0
                     if val > 0:
-                        return round(val, 1)
+                        return _cache_cpu_temp(val)
     except Exception:
         pass
 
@@ -224,7 +236,7 @@ foreach ($i in $s) {
             if out:
                 val = float(out)
                 if 0 < val < 200:
-                    return round(val, 1)
+                    return _cache_cpu_temp(val)
     except Exception:
         pass
 
@@ -242,18 +254,18 @@ foreach ($i in $s) {
             ident = str(s.Identifier)
             # Priority: Tctl/Tdie (AMD) or Package (Intel) = package temp
             if "Tctl" in name or "Tdie" in name or "Package" in name:
-                return round(val, 1)
+                return _cache_cpu_temp(val)
             # Any core / CPU path sensor as fallback
             if "Core" in name or "/amdcpu/" in ident or "/intelcpu/" in ident:
                 if val > best:
                     best = val
         if best > 0:
-            return round(best, 1)
+            return _cache_cpu_temp(best)
         # Last resort: first valid temp
         for s in sensors:
             val = float(s.Value)
             if val > 0:
-                return round(val, 1)
+                return _cache_cpu_temp(val)
     except Exception:
         pass
 
@@ -264,15 +276,11 @@ foreach ($i in $s) {
             temps = psutil.sensors_temperatures()
             for name, entries in temps.items():
                 if entries:
-                    return round(entries[0].current, 1)
+                    return _cache_cpu_temp(entries[0].current)
     except Exception:
         pass
 
-    import time as _ct2
-    _result = 0.0
-    _cpu_cache["val"] = _result
-    _cpu_cache["time"] = _ct2.time()
-    return _result
+    return _cache_cpu_temp(0.0)
 
 
 
@@ -367,8 +375,14 @@ def _auto_start_lhm():
     log.warning("Failed to get LHM temperature sensors")
     return False
 
+_gpu_wmi_cache = {"val": None, "time": 0.0, "ttl": 8.0}
+
+
 def _gpu_from_wmi():
     """Layer 1: Windows内置WMI (零依赖, Win10/11自带)"""
+    import time as _gwct
+    if _gwct.time() - _gpu_wmi_cache["time"] < _gpu_wmi_cache["ttl"]:
+        return _gpu_wmi_cache["val"]
     try:
         import win32com.client
         from collections import defaultdict
@@ -394,8 +408,12 @@ def _gpu_from_wmi():
             if vc.Name and 'virtual' not in vc.Name.lower():
                 name = vc.Name
                 break
-        return (usage, 0.0, name)  # 温度需要在LHM中获取
+        _gpu_wmi_cache["val"] = (usage, 0.0, name)
+        _gpu_wmi_cache["time"] = _gwct.time()
+        return _gpu_wmi_cache["val"]  # 温度需要在LHM中获取
     except Exception:
+        _gpu_wmi_cache["val"] = None
+        _gpu_wmi_cache["time"] = _gwct.time()
         return None
 
 # -- GPU LHM cache --
@@ -462,9 +480,13 @@ foreach ($i in $s2) {
             if s.Name in ('GFX', 'GPU Core'):
                 gl = float(s.Value)
         if gt > 0 or gl > 0:
+            _gpu_lhm_cache["val"] = (gl, gt, gn)
+            _gpu_lhm_cache["time"] = time.time()
             return (gl, gt, gn)
     except Exception:
         pass
+    _gpu_lhm_cache["val"] = None
+    _gpu_lhm_cache["time"] = time.time()
     return None
 
 def get_gpu():
@@ -530,6 +552,15 @@ class Collector:
 
 
         self._pt = time.time()
+
+        self.cpu_temp = 0.0
+        self.gpu_usage = 0.0
+        self.gpu_temp = 0.0
+        self._slow_lock = threading.Lock()
+        self._cpu_temp_pending = False
+        self._gpu_pending = False
+        self._last_cpu_temp_query = 0.0
+        self._last_gpu_query = 0.0
 
 
 
@@ -668,6 +699,49 @@ class Collector:
             name = wmi_data[2]
         return (usage, temp, name)
 
+    def _refresh_cpu_temp_bg(self):
+        try:
+            val = get_cpu_temp()
+            with self._slow_lock:
+                self.cpu_temp = val
+                self._last_cpu_temp_query = time.time()
+        except Exception:
+            pass
+        finally:
+            with self._slow_lock:
+                self._cpu_temp_pending = False
+
+    def _schedule_cpu_temp_refresh(self):
+        now = time.time()
+        with self._slow_lock:
+            if self._cpu_temp_pending or now - self._last_cpu_temp_query < 8.0:
+                return
+            self._cpu_temp_pending = True
+        threading.Thread(target=self._refresh_cpu_temp_bg, daemon=True, name="PcMonCpuTemp").start()
+
+    def _refresh_gpu_bg(self):
+        try:
+            gu, gt, gn = get_gpu()
+            with self._slow_lock:
+                self.gpu_usage = gu
+                self.gpu_temp = gt
+                if gn and not self.gpu_name:
+                    self.gpu_name = gn
+                self._last_gpu_query = time.time()
+        except Exception:
+            pass
+        finally:
+            with self._slow_lock:
+                self._gpu_pending = False
+
+    def _schedule_gpu_refresh(self):
+        now = time.time()
+        with self._slow_lock:
+            if self._gpu_pending or now - self._last_gpu_query < 2.0:
+                return
+            self._gpu_pending = True
+        threading.Thread(target=self._refresh_gpu_bg, daemon=True, name="PcMonGpu").start()
+
 
 
     def collect(self, use_gpu=True):
@@ -726,33 +800,15 @@ class Collector:
 
 
 
-        gu = gt = 0.0
-
-
-
-        gn = self.gpu_name
-
-
-
+        self._schedule_cpu_temp_refresh()
         if use_gpu:
+            self._schedule_gpu_refresh()
 
-
-
-            gu, gt, gn2 = get_gpu()
-
-
-
-            if gn2 and not self.gpu_name:
-
-
-
-                self.gpu_name = gn2
-
-
-
-                gn = gn2
-
-
+        with self._slow_lock:
+            gu = self.gpu_usage if use_gpu else 0.0
+            gt = self.gpu_temp if use_gpu else 0.0
+            gn = self.gpu_name
+            cpu_temp = self.cpu_temp
 
 
 
@@ -810,7 +866,7 @@ class Collector:
 
 
 
-            "cpu_temp": round(get_cpu_temp(), 1),
+            "cpu_temp": round(cpu_temp, 1),
             "os_info": self.os_info,
 
 
@@ -1031,6 +1087,19 @@ class Server:
                 dead.add(ws)
         self.clients -= dead
 
+    async def close_clients(self):
+        if not self.clients:
+            return
+        clients = list(self.clients)
+        self.log.info(f"Closing {len(clients)} client(s)")
+        await asyncio.gather(
+            *(ws.close(code=1001, reason="server stopped") for ws in clients),
+            return_exceptions=True
+        )
+        self.clients.clear()
+        if self._on_client_change:
+            self._on_client_change(0)
+
     async def run(self):
 
 
@@ -1148,6 +1217,7 @@ class Server:
 
 
             await self.run()
+            await self.close_clients()
 
 
 

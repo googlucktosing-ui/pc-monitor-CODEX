@@ -16,6 +16,33 @@ idf_component_register(
         game_theme/ui_helpers.c
         game_theme/screens/ui_Screen1.c
         game_theme/components/ui_comp_hook.c
+        weather_theme.c
+        weather_theme/ui.c
+        weather_theme/ui_helpers.c
+        weather_theme/screens/ui_WeatherScreen.c
+        weather_theme/fonts/ui_font_weathercn10.c
+        weather_theme/fonts/ui_font_weathercn12.c
+        weather_theme/fonts/ui_font_weathercn14.c
+        weather_theme/fonts/ui_font_weathercn20.c
+        weather_theme/components/ui_comp_hook.c
+        weather_theme_tech.c
+        weather_theme_tech/ui.c
+        weather_theme_tech/ui_helpers.c
+        weather_theme_tech/screens/ui_Screen1.c
+        weather_theme_tech/fonts/ui_font_weathercn10.c
+        weather_theme_tech/fonts/ui_font_weathercn12.c
+        weather_theme_tech/fonts/ui_font_weathercn14.c
+        weather_theme_tech/fonts/ui_font_weathercn16.c
+        weather_theme_tech/fonts/ui_font_weathercn18.c
+        weather_theme_tech/fonts/ui_font_weathercn20.c
+        weather_theme_tech/fonts/ui_font_weathercn26.c
+        weather_theme_tech/fonts/ui_font_digital14.c
+        weather_theme_tech/fonts/ui_font_digital16.c
+        weather_theme_tech/fonts/ui_font_digital18.c
+        weather_theme_tech/fonts/ui_font_digital22.c
+        weather_theme_tech/fonts/ui_font_digital38.c
+        weather_theme_tech/fonts/ui_font_digital72.c
+        weather_theme_tech/components/ui_comp_hook.c
     INCLUDE_DIRS 
         .
         ../components/bsp

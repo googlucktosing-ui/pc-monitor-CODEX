@@ -2,9 +2,55 @@
 #include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "nvs.h"
 
 static app_state_t s_state = {0};
 static SemaphoreHandle_t s_mutex = NULL;
+
+#define STATE_NVS_NS "pc_monitor"
+#define STATE_NVS_THEME_KEY "theme"
+#define STATE_NVS_WEATHER_THEME_KEY "weather_theme"
+
+static int clamp_theme(int theme)
+{
+    if (theme < 0) return 0;
+    if (theme > 2) return 2;
+    return theme;
+}
+
+static int clamp_weather_theme(int theme)
+{
+    if (theme < 0) return 0;
+    if (theme > 1) return 1;
+    return theme;
+}
+
+static void load_theme_settings(void)
+{
+    nvs_handle_t h;
+    int32_t value = 0;
+
+    if (nvs_open(STATE_NVS_NS, NVS_READONLY, &h) != ESP_OK) {
+        return;
+    }
+    if (nvs_get_i32(h, STATE_NVS_THEME_KEY, &value) == ESP_OK) {
+        s_state.theme = clamp_theme(value);
+    }
+    if (nvs_get_i32(h, STATE_NVS_WEATHER_THEME_KEY, &value) == ESP_OK) {
+        s_state.weather_theme = clamp_weather_theme(value);
+    }
+    nvs_close(h);
+}
+
+static void save_theme_setting(const char *key, int value)
+{
+    nvs_handle_t h;
+    if (nvs_open(STATE_NVS_NS, NVS_READWRITE, &h) == ESP_OK) {
+        nvs_set_i32(h, key, value);
+        nvs_commit(h);
+        nvs_close(h);
+    }
+}
 
 void app_state_init(void)
 {
@@ -14,12 +60,21 @@ void app_state_init(void)
     s_state.sensor_valid = false;
     s_state.time_valid = false;
     s_state.weather_valid = false;
+    s_state.outdoor_hum = -1;
+    s_state.weather_code = -1;
+    s_state.air_quality_valid = false;
+    s_state.pm25 = 0;
+    s_state.aqi = 0;
+    s_state.theme = 0;
+    s_state.weather_theme = 0;
+    load_theme_settings();
     strcpy(s_state.hostname, "PC");
     strcpy(s_state.cpu_name, "---");
     strcpy(s_state.gpu_name, "---");
     strcpy(s_state.os_info, "---");
     strcpy(s_state.city, "CITY");
     strcpy(s_state.weather_text, "--");
+    strcpy(s_state.air_quality_text, "--");
 }
 
 void app_state_get(app_state_t *out)
@@ -88,13 +143,29 @@ void app_state_set_time(const char *time_text, const char *date, const char *wee
     }
 }
 
-void app_state_set_weather(const char *city, const char *weather, int temp, bool valid)
+void app_state_set_weather(const char *city, const char *weather, int temp, int hum, int weather_code, bool valid)
 {
     if (xSemaphoreTake(s_mutex, pdMS_TO_TICKS(100))) {
         if (city)    strncpy(s_state.city, city, sizeof(s_state.city) - 1);
         if (weather) strncpy(s_state.weather_text, weather, sizeof(s_state.weather_text) - 1);
         s_state.outdoor_temp = temp;
+        s_state.outdoor_hum = hum;
+        s_state.weather_code = weather_code;
         s_state.weather_valid = valid;
+        xSemaphoreGive(s_mutex);
+    }
+}
+
+void app_state_set_air_quality(int pm25, int aqi, const char *quality, bool valid)
+{
+    if (xSemaphoreTake(s_mutex, pdMS_TO_TICKS(100))) {
+        s_state.pm25 = pm25;
+        s_state.aqi = aqi;
+        if (quality) {
+            strncpy(s_state.air_quality_text, quality, sizeof(s_state.air_quality_text) - 1);
+            s_state.air_quality_text[sizeof(s_state.air_quality_text) - 1] = '\0';
+        }
+        s_state.air_quality_valid = valid;
         xSemaphoreGive(s_mutex);
     }
 }
@@ -102,10 +173,20 @@ void app_state_set_weather(const char *city, const char *weather, int temp, bool
 
 void app_state_set_theme(int theme)
 {
+    theme = clamp_theme(theme);
     if (xSemaphoreTake(s_mutex, pdMS_TO_TICKS(100))) {
-        if (theme < 0) theme = 0;
-        if (theme > 2) theme = 2;
         s_state.theme = theme;
         xSemaphoreGive(s_mutex);
     }
+    save_theme_setting(STATE_NVS_THEME_KEY, theme);
+}
+
+void app_state_set_weather_theme(int theme)
+{
+    theme = clamp_weather_theme(theme);
+    if (xSemaphoreTake(s_mutex, pdMS_TO_TICKS(100))) {
+        s_state.weather_theme = theme;
+        xSemaphoreGive(s_mutex);
+    }
+    save_theme_setting(STATE_NVS_WEATHER_THEME_KEY, theme);
 }

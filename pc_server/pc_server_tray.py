@@ -610,7 +610,7 @@ class TrayApp:
     DISCOVERY_PORT = 54789
     DISCOVERY_INTERVAL = 1
 
-    def __init__(self, host="0.0.0.0", port=18090, interval=1.0, use_gpu=True):
+    def __init__(self, host="0.0.0.0", port=18090, interval=0.5, use_gpu=True):
         self.host = host
         self.port = port
         self.interval = interval
@@ -629,6 +629,7 @@ class TrayApp:
         self._zeroconf = None
         self._mdns_service = None
         self._query_thread = None
+        self._query_sock = None
 
         # Local IP
         self._local_ip = "0.0.0.0"
@@ -658,6 +659,8 @@ class TrayApp:
     # -- UDP Discovery Broadcaster -------------------------------------
 
     def _start_discovery(self):
+        if self._disc_thread and self._disc_thread.is_alive():
+            return
         try:
             self._disc_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
             self._disc_sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
@@ -701,10 +704,13 @@ class TrayApp:
             try: self._disc_sock.close()
             except: pass
             self._disc_sock = None
+        self._discovery_addr = None
 
     # -- mDNS Service --------------------------------------------------
 
     def _start_mdns(self):
+        if getattr(self, "_zeroconf", None):
+            return
         try:
             from zeroconf import Zeroconf, ServiceInfo
             self._mdns_service = ServiceInfo(
@@ -735,11 +741,14 @@ class TrayApp:
     # -- UDP Query Listener --------------------------------------------
 
     def _start_query_listener(self):
+        if self._query_thread and self._query_thread.is_alive():
+            return
         UDP_QUERY_MAGIC = "PC_MONITOR_QUERY"
         UDP_QUERY_RESP = "PC_MONITOR_HERE|{}|{}"
 
         def query_listen():
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+            self._query_sock = sock
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
             sock.settimeout(1.0)
@@ -770,10 +779,23 @@ class TrayApp:
                 except Exception as e:
                     if not self._stop_ev.is_set():
                         log.warning(f"Query listener: {e}")
-            sock.close()
+            try:
+                sock.close()
+            except:
+                pass
+            if self._query_sock is sock:
+                self._query_sock = None
 
         self._query_thread = threading.Thread(target=query_listen, daemon=True, name="UdpQuery")
         self._query_thread.start()
+
+    def _stop_query_listener(self):
+        if self._query_sock:
+            try:
+                self._query_sock.close()
+            except:
+                pass
+            self._query_sock = None
 
     # -- Firewall -------------------------------------------------------
 
@@ -840,6 +862,9 @@ class TrayApp:
             log.info("start_server: already running")
             return
         self._stop_ev.clear()
+        self._start_discovery()
+        self._start_mdns()
+        self._start_query_listener()
         self._thread = threading.Thread(target=self._server_thread, daemon=True, name="PcMonServer")
         self._thread.start()
         for _ in range(25):
@@ -854,12 +879,30 @@ class TrayApp:
 
     def stop_server(self):
         if not self._running:
+            self._stop_ev.set()
+            self._stop_discovery()
+            self._stop_query_listener()
+            self._stop_mdns()
             return
-        if self._server:
-            self._server.stop()
-        self._running = False
         self._stop_ev.set()
+        self._stop_discovery()
+        self._stop_query_listener()
+        self._stop_mdns()
+        if self._server:
+            if self._loop and self._loop.is_running():
+                try:
+                    self._loop.call_soon_threadsafe(self._server.stop)
+                except Exception:
+                    self._server.stop()
+            else:
+                self._server.stop()
+        if self._thread and self._thread.is_alive():
+            self._thread.join(timeout=3.0)
+            if self._thread.is_alive():
+                log.warning("Server thread did not stop within 3s")
+        self._running = False
         self._server = None
+        self._loop = None
         self._sync_icon()
         self._rebuild_menu()
         log.info("Server stopped")
@@ -899,8 +942,8 @@ class TrayApp:
                 self._server.send_cmd("theme", theme_id),
                 self._loop
             )
-            names = ["经典", "游戏主题"]
-            name = names[theme_id] if theme_id < len(names) else str(theme_id)
+            names = {0: "经典", 2: "游戏主题"}
+            name = names.get(theme_id, str(theme_id))
             log.info(f"Theme switched to {name}")
             if self._icon:
                 try:
@@ -909,6 +952,27 @@ class TrayApp:
                     pass
         except Exception as e:
             log.error(f"send_theme failed: {e}")
+
+    def send_weather_theme(self, theme_id):
+        """Send weather theme switch command to all ESP32 clients."""
+        if not self._server or not self._loop:
+            log.warning("send_weather_theme: server not ready")
+            return
+        try:
+            asyncio.run_coroutine_threadsafe(
+                self._server.send_cmd("weather_theme", theme_id),
+                self._loop
+            )
+            names = ["经典天气", "极简科技风"]
+            name = names[theme_id] if theme_id < len(names) else str(theme_id)
+            log.info(f"Weather theme switched to {name}")
+            if self._icon:
+                try:
+                    self._icon.notify(f"天气主题已切换: {name}", "PC Monitor")
+                except:
+                    pass
+        except Exception as e:
+            log.error(f"send_weather_theme failed: {e}")
 
     def _build_menu(self):
         import pystray
@@ -940,6 +1004,10 @@ class TrayApp:
             pystray.MenuItem("切换主题", pystray.Menu(
                 pystray.MenuItem("经典", lambda: self.send_theme(0)),
                 pystray.MenuItem("游戏主题", lambda: self.send_theme(2)),
+                )),
+            pystray.MenuItem("天气主题切换", pystray.Menu(
+                pystray.MenuItem("经典天气", lambda: self.send_weather_theme(0)),
+                pystray.MenuItem("极简科技风", lambda: self.send_weather_theme(1)),
                 )),
             pystray.MenuItem("WiFi Config for ESP32",
                 lambda: self._show_wifi_config()),
@@ -1117,7 +1185,7 @@ def main():
 
 
 
-    p.add_argument("--interval", type=float, default=1.0)
+    p.add_argument("--interval", type=float, default=0.5)
 
 
 

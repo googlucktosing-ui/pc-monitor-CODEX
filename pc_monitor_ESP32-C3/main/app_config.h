@@ -31,6 +31,9 @@
 /* ========= Weather Configuration (Seniverse API) ========= */
 #define APP_WEATHER_API_KEY        "75b553591cd14b02a7978d6048396c0f"
 #define APP_WEATHER_CITY           "shenzhen"
+#define APP_WEATHER_CITY_NAME      "深圳"
+#define APP_WEATHER_LATITUDE       "22.5431"
+#define APP_WEATHER_LONGITUDE      "114.0579"
 #define APP_WEATHER_PERIOD_MS      (20 * 60 * 1000)
 
 /* ========= UI Configuration ========= */

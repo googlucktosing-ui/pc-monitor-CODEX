@@ -11,6 +11,9 @@
 
 static const char *TAG = "pc_monitor";
 static esp_websocket_client_handle_t s_client = NULL;
+static volatile TickType_t s_last_pc_data_tick = 0;
+
+#define PC_DATA_TIMEOUT_MS 3000
 
 static void handle_pc_data(const char *data, int len)
 {
@@ -28,6 +31,13 @@ static void handle_pc_data(const char *data, int len)
                 app_state_set_theme(t);
                 ESP_LOGI(TAG, "Theme switch: app_state_set_theme done");
             }
+        } else if (strcmp(cmd_item->valuestring, "weather_theme") == 0) {
+            cJSON *val = cJSON_GetObjectItem(root, "value");
+            if (cJSON_IsNumber(val)) {
+                int t = (int)val->valuedouble;
+                ESP_LOGI(TAG, "Weather theme switch received: %d", t);
+                app_state_set_weather_theme(t);
+            }
         }
         cJSON_Delete(root);
         return;
@@ -43,6 +53,7 @@ static void handle_pc_data(const char *data, int len)
     GETNUM(nu,"net_up"); GETNUM(nd,"net_down");
     GETSTR(hn,"hostname"); GETSTR(cn,"cpu_name"); GETSTR(gn,"gpu_name"); GETSTR(oi,"os_info");
     ESP_LOGI(TAG, "PC data: cpu=%.0f%% cpu_temp=%.0fC mem=%.1f/%.1fGB host=%s", cpu, cpu_temp, mu, mt, hn);
+    s_last_pc_data_tick = xTaskGetTickCount();
     app_state_set_pc_data(cpu,gpu,gpu_temp,cpu_temp,mu,mt,du,dt,nu,nd,hn,cn,gn,oi,true);
     cJSON_Delete(root);
 }
@@ -54,11 +65,14 @@ static void ws_handler(void *h, esp_event_base_t b, int32_t eid, void *ed)
     switch (eid) {
     case WEBSOCKET_EVENT_CONNECTED:
         ESP_LOGI(TAG, "Connected to PC");
+        s_last_pc_data_tick = xTaskGetTickCount();
         app_state_set_pc_data(0,0,0,0,0,0,0,0,0,0,NULL,NULL,NULL,NULL,true);
         break;
     case WEBSOCKET_EVENT_DISCONNECTED:
         ESP_LOGI(TAG, "Disconnected from PC");
+        s_last_pc_data_tick = 0;
         app_state_set_pc_data(0,0,0,0,0,0,0,0,0,0,NULL,NULL,NULL,NULL,false);
+        app_discovery_reset();
         break;
     case WEBSOCKET_EVENT_DATA:
         if (d->op_code==1 && d->data_len>0) {
@@ -110,7 +124,7 @@ static void task(void *arg)
 
         /* Wait up to 10s for connection */
         int ok_wait = 0;
-        while (ok_wait < 20) {  /* 20 * 500ms = 10s */
+        while (ok_wait < 8) {  /* 8 * 500ms = 4s */
             vTaskDelay(pdMS_TO_TICKS(500));
             if (esp_websocket_client_is_connected(s_client)) break;
             ok_wait++;
@@ -120,10 +134,17 @@ static void task(void *arg)
             ESP_LOGI(TAG, "WebSocket connected, monitoring...");
             /* Connected: monitor until disconnect */
             while (1) {
-                vTaskDelay(pdMS_TO_TICKS(5000));
+                vTaskDelay(pdMS_TO_TICKS(1000));
                 if (!esp_websocket_client_is_connected(s_client)) {
                     ESP_LOGI(TAG, "Lost connection, immediately rediscovering");
                     /* On disconnect: immediately reset discovery so perpetual task finds new IP */
+                    app_discovery_reset();
+                    break;
+                }
+                TickType_t last = s_last_pc_data_tick;
+                if (last != 0 && (xTaskGetTickCount() - last) > pdMS_TO_TICKS(PC_DATA_TIMEOUT_MS)) {
+                    ESP_LOGW(TAG, "PC data timeout, marking PC disconnected");
+                    app_state_set_pc_data(0,0,0,0,0,0,0,0,0,0,NULL,NULL,NULL,NULL,false);
                     app_discovery_reset();
                     break;
                 }

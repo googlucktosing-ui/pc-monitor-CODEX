@@ -12,6 +12,8 @@
 #include "app_discovery.h"
 #include "app_pc_monitor.h"
 #include "app_serial_cfg.h"
+#include "lv_port.h"
+#include "st7789_driver.h"
 #include "version.h"
 
 static const char *TAG = "pc_monitor_c3";
@@ -34,6 +36,9 @@ void app_main(void)
     app_state_init();
     ESP_LOGI(TAG, "PC Monitor ESP32-C3 starting");
     app_serial_cfg_start();
+    ESP_LOGI("main", "Initializing LVGL...");
+    lv_port_init();
+    st7789_lcd_backlight(true);
     app_ui_start();
     app_sensor_start();
     app_wifi_start();
