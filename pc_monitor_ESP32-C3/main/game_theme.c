@@ -21,7 +21,7 @@ static char buf_ram[32];
 static char buf_net_down[48];
 static char buf_net_up[48];
 /* static char buf_status[32]; -- reserved for future use */
-static char buf_sensor[32];
+static char buf_sensor[48];
 
 extern void ui_Screen1_screen_init(void);
 extern void ui_Screen1_screen_destroy(void);
@@ -99,16 +99,16 @@ void game_theme_refresh(void)
 
     /* CPU Temperature */
     if (st.pc_connected && st.cpu_temp > 0)
-        snprintf(buf_cpu_temp, sizeof(buf_cpu_temp), "%.0f C", st.cpu_temp);
+        snprintf(buf_cpu_temp, sizeof(buf_cpu_temp), "%.0f\302\260C", st.cpu_temp);
     else
-        snprintf(buf_cpu_temp, sizeof(buf_cpu_temp), "-- C");
+        snprintf(buf_cpu_temp, sizeof(buf_cpu_temp), "--\302\260C");
     safe_label_set_text_static(ui_cputempval, buf_cpu_temp);
 
     /* GPU Temperature */
     if (st.pc_connected && st.gpu_temp > 0)
-        snprintf(buf_gpu_temp, sizeof(buf_gpu_temp), "%.0f C", st.gpu_temp);
+        snprintf(buf_gpu_temp, sizeof(buf_gpu_temp), "%.0f\302\260C", st.gpu_temp);
     else
-        snprintf(buf_gpu_temp, sizeof(buf_gpu_temp), "-- C");
+        snprintf(buf_gpu_temp, sizeof(buf_gpu_temp), "--\302\260C");
     safe_label_set_text_static(ui_gputempval, buf_gpu_temp);
 
     /* CPU Usage */
@@ -164,12 +164,12 @@ void game_theme_refresh(void)
     safe_label_set_text_static(ui_netdown, buf_net_down);
     safe_label_set_text_static(ui_netup, buf_net_up);
 
-    /* Sensor */
+    /* Indoor DHT11 sensor */
     if (st.sensor_valid)
-        snprintf(buf_sensor, sizeof(buf_sensor), "%d.%d C %d%%",
+        snprintf(buf_sensor, sizeof(buf_sensor), "INDOOR  T %d.%dC   H %d%%",
                  st.indoor_temp_x10 / 10, st.indoor_temp_x10 % 10, st.indoor_hum);
     else
-        snprintf(buf_sensor, sizeof(buf_sensor), "--.-C --%%");
+        snprintf(buf_sensor, sizeof(buf_sensor), "INDOOR  T --.-C   H --%%");
     safe_label_set_text_static(ui_statusmid, buf_sensor);
 }
 

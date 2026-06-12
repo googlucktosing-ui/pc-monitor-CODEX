@@ -54,66 +54,72 @@ void ui_Screen1_screen_init(void)
     lv_obj_set_style_border_opa(ui_TopBar, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_cputemptitle = lv_label_create(ui_TopBar);
-    lv_obj_set_width(ui_cputemptitle, LV_SIZE_CONTENT);   /// -1
+    lv_obj_set_width(ui_cputemptitle, 62);
     lv_obj_set_height(ui_cputemptitle, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_cputemptitle, -6);
-    lv_obj_set_y(ui_cputemptitle, -8);
+    lv_obj_set_x(ui_cputemptitle, 4);
+    lv_obj_set_y(ui_cputemptitle, -4);
     lv_label_set_text(ui_cputemptitle, "CPU TEMP");
     lv_obj_set_style_text_color(ui_cputemptitle, lv_color_hex(0x6B7280), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_cputemptitle, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_cputemptitle, &lv_font_montserrat_10, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_align(ui_cputemptitle, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_cputempval = lv_label_create(ui_TopBar);
-    lv_obj_set_width(ui_cputempval, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_width(ui_cputempval, 62);
     lv_obj_set_height(ui_cputempval, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_cputempval, 2);
+    lv_obj_set_x(ui_cputempval, 4);
     lv_obj_set_y(ui_cputempval, 14);
-    lv_label_set_text(ui_cputempval, "72 C");
+    lv_label_set_text(ui_cputempval, "72\302\260C");
     lv_obj_set_style_text_color(ui_cputempval, lv_color_hex(0xF1F5F9), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_cputempval, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_align(ui_cputempval, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_gputemptitle = lv_label_create(ui_TopBar);
-    lv_obj_set_width(ui_gputemptitle, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_width(ui_gputemptitle, 62);
     lv_obj_set_height(ui_gputemptitle, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_gputemptitle, 66);
-    lv_obj_set_y(ui_gputemptitle, -8);
+    lv_obj_set_x(ui_gputemptitle, 68);
+    lv_obj_set_y(ui_gputemptitle, -4);
     lv_label_set_text(ui_gputemptitle, "GPU TEMP");
     lv_obj_set_style_text_color(ui_gputemptitle, lv_color_hex(0x6B7280), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_gputemptitle, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_gputemptitle, &lv_font_montserrat_10, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_align(ui_gputemptitle, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_gputempval = lv_label_create(ui_TopBar);
-    lv_obj_set_width(ui_gputempval, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_width(ui_gputempval, 62);
     lv_obj_set_height(ui_gputempval, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_gputempval, 79);
+    lv_obj_set_x(ui_gputempval, 68);
     lv_obj_set_y(ui_gputempval, 14);
-    lv_label_set_text(ui_gputempval, "68 C");
+    lv_label_set_text(ui_gputempval, "68\302\260C");
     lv_obj_set_style_text_color(ui_gputempval, lv_color_hex(0xB388FF), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_gputempval, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_align(ui_gputempval, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_perftitle = lv_label_create(ui_TopBar);
-    lv_obj_set_width(ui_perftitle, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_width(ui_perftitle, 101);
     lv_obj_set_height(ui_perftitle, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_perftitle, 135);
-    lv_obj_set_y(ui_perftitle, -8);
+    lv_obj_set_x(ui_perftitle, 132);
+    lv_obj_set_y(ui_perftitle, -4);
     lv_label_set_text(ui_perftitle, "PERFORMANCE");
     lv_obj_set_style_text_color(ui_perftitle, lv_color_hex(0x6B7280), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_perftitle, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_perftitle, &lv_font_montserrat_10, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_align(ui_perftitle, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_perfval = lv_label_create(ui_TopBar);
-    lv_obj_set_width(ui_perfval, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_width(ui_perfval, 101);
     lv_obj_set_height(ui_perfval, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_perfval, 161);
+    lv_obj_set_x(ui_perfval, 132);
     lv_obj_set_y(ui_perfval, 14);
     lv_label_set_text(ui_perfval, "87%");
     lv_obj_set_style_text_color(ui_perfval, lv_color_hex(0x00E676), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_perfval, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_align(ui_perfval, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_cpucard = lv_obj_create(ui_Screen1);
-    lv_obj_set_width(ui_cpucard, 109);
+    lv_obj_set_width(ui_cpucard, 112);
     lv_obj_set_height(ui_cpucard, 112);
-    lv_obj_set_x(ui_cpucard, 4);
+    lv_obj_set_x(ui_cpucard, 1);
     lv_obj_set_y(ui_cpucard, 61);
     lv_obj_clear_flag(ui_cpucard, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
     lv_obj_set_style_radius(ui_cpucard, 12, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -165,9 +171,9 @@ void ui_Screen1_screen_init(void)
     lv_obj_set_style_text_opa(ui_cpufreq, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_gpucard = lv_obj_create(ui_Screen1);
-    lv_obj_set_width(ui_gpucard, 105);
+    lv_obj_set_width(ui_gpucard, 112);
     lv_obj_set_height(ui_gpucard, 112);
-    lv_obj_set_x(ui_gpucard, 128);
+    lv_obj_set_x(ui_gpucard, 126);
     lv_obj_set_y(ui_gpucard, 61);
     lv_obj_clear_flag(ui_gpucard, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
     lv_obj_set_style_radius(ui_gpucard, 12, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -219,9 +225,9 @@ void ui_Screen1_screen_init(void)
     lv_obj_set_style_text_opa(ui_gpufreq, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_infopanel = lv_obj_create(ui_Screen1);
-    lv_obj_set_width(ui_infopanel, 224);
+    lv_obj_set_width(ui_infopanel, 237);
     lv_obj_set_height(ui_infopanel, 36);
-    lv_obj_set_x(ui_infopanel, 7);
+    lv_obj_set_x(ui_infopanel, 1);
     lv_obj_set_y(ui_infopanel, 176);
     lv_obj_clear_flag(ui_infopanel, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
     lv_obj_set_style_radius(ui_infopanel, 8, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -271,9 +277,9 @@ void ui_Screen1_screen_init(void)
     lv_obj_set_style_bg_opa(ui_rambar, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_statusbar = lv_obj_create(ui_Screen1);
-    lv_obj_set_width(ui_statusbar, 224);
+    lv_obj_set_width(ui_statusbar, 237);
     lv_obj_set_height(ui_statusbar, 25);
-    lv_obj_set_x(ui_statusbar, 7);
+    lv_obj_set_x(ui_statusbar, 1);
     lv_obj_set_y(ui_statusbar, 213);
     lv_obj_clear_flag(ui_statusbar, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
     lv_obj_set_style_radius(ui_statusbar, 4, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -283,11 +289,12 @@ void ui_Screen1_screen_init(void)
     lv_obj_set_style_border_opa(ui_statusbar, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_statusmid = lv_label_create(ui_statusbar);
-    lv_obj_set_width(ui_statusmid, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_width(ui_statusmid, 221);
     lv_obj_set_height(ui_statusmid, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_statusmid, 43);
-    lv_obj_set_y(ui_statusmid, -8);
-    lv_label_set_text(ui_statusmid, "INDOOR:26.5C 45%");
+    lv_obj_set_x(ui_statusmid, 8);
+    lv_obj_set_y(ui_statusmid, -7);
+    lv_label_set_text(ui_statusmid, "INDOOR  T 26.5C   H 45%");
+    lv_obj_set_style_text_align(ui_statusmid, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_color(ui_statusmid, lv_color_hex(0x6B7280), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_statusmid, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_statusmid, &lv_font_montserrat_10, LV_PART_MAIN | LV_STATE_DEFAULT);

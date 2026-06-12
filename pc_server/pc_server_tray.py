@@ -578,7 +578,7 @@ class StatusWindow:
             except:
                 pass
             root = tk.Tk()
-            root.title("PC Monitor Status")
+            root.title("PC监控工具状态")
             root.resizable(False, False)
             root.geometry("420x260")
             root.attributes("-topmost", True)
@@ -586,18 +586,18 @@ class StatusWindow:
             except: pass
             txt = tk.Text(root, width=50, height=12, font=("Consolas",10), padx=12, pady=12)
             txt.pack(fill="both", expand=True)
-            status = "\u25cf Running" if r else "\u25cf Stopped"
+            status = "\u25cf 运行中" if r else "\u25cf 已停止"
             text = (
-                f"Status:   {status}\n"
-                f"Clients:  {cc}\n"
-                f"Address:  ws://{ip}:{port}\n"
-                f"Hostname: {hostname}\n\n"
-                f"Right-click tray icon for options.\n"
-                f"Port: {port}"
+                f"状态：    {status}\n"
+                f"设备数：  {cc}\n"
+                f"地址：    ws://{ip}:{port}\n"
+                f"主机名：  {hostname}\n\n"
+                f"右键点击托盘图标打开菜单。\n"
+                f"端口：{port}"
             )
             txt.insert("1.0", text)
             txt.configure(state="disabled")
-            tk.Button(root, text="Close", command=root.destroy, width=10).pack(pady=(0,8))
+            tk.Button(root, text="关闭", command=root.destroy, width=10).pack(pady=(0,8))
             root.protocol("WM_DELETE_WINDOW", root.destroy)
             root.mainloop()
         except Exception as e:
@@ -947,7 +947,7 @@ class TrayApp:
             log.info(f"Theme switched to {name}")
             if self._icon:
                 try:
-                    self._icon.notify(f"主题已切换: {name}", "PC Monitor")
+                    self._icon.notify(f"主题已切换：{name}", "PC监控工具")
                 except:
                     pass
         except Exception as e:
@@ -968,7 +968,7 @@ class TrayApp:
             log.info(f"Weather theme switched to {name}")
             if self._icon:
                 try:
-                    self._icon.notify(f"天气主题已切换: {name}", "PC Monitor")
+                    self._icon.notify(f"天气主题已切换：{name}", "PC监控工具")
                 except:
                     pass
         except Exception as e:
@@ -979,41 +979,41 @@ class TrayApp:
         r = self._running
         cc = self.client_count
         if r and cc > 0:
-            status = "\u25cf Running"
+            status = "\u25cf 运行中"
             status_en = True
         elif r:
-            status = "\u25cb Waiting"
+            status = "\u25cb 等待设备连接"
             status_en = False
         else:
-            status = "\u25cb Stopped"
+            status = "\u25cb 已停止"
             status_en = False
 
         return pystray.Menu(
             pystray.MenuItem(status, None, enabled=status_en),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Start Server", self.start_server, enabled=(not r)),
-            pystray.MenuItem("Stop Server", self.stop_server, enabled=r),
-            pystray.MenuItem("Restart", self.restart_server),
+            pystray.MenuItem("启动服务", self.start_server, enabled=(not r)),
+            pystray.MenuItem("停止服务", self.stop_server, enabled=r),
+            pystray.MenuItem("重启服务", self.restart_server),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Status Window", lambda: self._status.show()),
+            pystray.MenuItem("状态窗口", lambda: self._status.show()),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Add Firewall Rule", self.add_firewall_rule),
-            pystray.MenuItem("Auto-start", self._toggle_autostart,
+            pystray.MenuItem("添加防火墙规则", self.add_firewall_rule),
+            pystray.MenuItem("开机自启动", self._toggle_autostart,
                 checked=lambda _: os.path.exists(_autostart_path())),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("切换主题", pystray.Menu(
-                pystray.MenuItem("经典", lambda: self.send_theme(0)),
+            pystray.MenuItem("PC主题切换", pystray.Menu(
+                pystray.MenuItem("经典主题", lambda: self.send_theme(0)),
                 pystray.MenuItem("游戏主题", lambda: self.send_theme(2)),
                 )),
             pystray.MenuItem("天气主题切换", pystray.Menu(
                 pystray.MenuItem("经典天气", lambda: self.send_weather_theme(0)),
                 pystray.MenuItem("极简科技风", lambda: self.send_weather_theme(1)),
                 )),
-            pystray.MenuItem("WiFi Config for ESP32",
+            pystray.MenuItem("ESP32 WiFi配置",
                 lambda: self._show_wifi_config()),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(f"v{__version__}  |  {self._local_ip}", None, enabled=False),
-            pystray.MenuItem("Quit", self._quit),
+            pystray.MenuItem("退出", self._quit),
         )
 
     def _show_wifi_config(self):
@@ -1030,8 +1030,8 @@ class TrayApp:
             cc = self.client_count
             self._icon.icon = self._icon_img(cc, r)
             self._icon.title = (
-                f"PC Monitor\\nClients: {cc}\\nIP: {self._local_ip}"
-                if r else "PC Monitor\\nStopped")
+                f"PC监控工具\\n已连接设备：{cc}\\nIP：{self._local_ip}"
+                if r else "PC监控工具\\n已停止")
             self._rebuild_menu()
         except Exception as e:
             log.warning(f"_sync_icon: {e}")
@@ -1098,7 +1098,7 @@ class TrayApp:
         threading.Thread(target=self._auto_start_lhm_bg, daemon=True, name="LhmBg").start()
 
         self._icon = pystray.Icon(
-            "pc_monitor", self._icon_img(0, True), "PC Monitor",
+            "pc_monitor", self._icon_img(0, True), "PC监控工具",
             menu=self._build_menu(),
         )
         try:

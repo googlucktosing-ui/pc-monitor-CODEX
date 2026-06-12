@@ -138,6 +138,8 @@ static void task(void *arg)
                 if (!esp_websocket_client_is_connected(s_client)) {
                     ESP_LOGI(TAG, "Lost connection, immediately rediscovering");
                     /* On disconnect: immediately reset discovery so perpetual task finds new IP */
+                    s_last_pc_data_tick = 0;
+                    app_state_set_pc_data(0,0,0,0,0,0,0,0,0,0,NULL,NULL,NULL,NULL,false);
                     app_discovery_reset();
                     break;
                 }
@@ -151,6 +153,8 @@ static void task(void *arg)
             }
         } else {
             ESP_LOGW(TAG, "WebSocket connect failed");
+            s_last_pc_data_tick = 0;
+            app_state_set_pc_data(0,0,0,0,0,0,0,0,0,0,NULL,NULL,NULL,NULL,false);
             app_discovery_report_failure();
             vTaskDelay(pdMS_TO_TICKS(1000));  /* Shorter retry delay */
         }

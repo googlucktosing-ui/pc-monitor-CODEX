@@ -455,40 +455,18 @@ static void refresh_pc_monitor_classic(void)
 
 
 
-    /* GPU */
-
-    /* GPU -- hide section when no GPU detected */
-    if (st.pc_connected && st.gpu_name[0] != 0 && st.gpu_name[0] != '-') {
-        /* GPU detected - show GPU data */
-        lv_obj_clear_flag(s_pc_gpu_title, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_clear_flag(s_pc_gpu_val, LV_OBJ_FLAG_HIDDEN);
-        
-        lv_obj_clear_flag(s_pc_gpu_temp_label, LV_OBJ_FLAG_HIDDEN);
-        snprintf(buf, sizeof(buf), "%.0f%%", st.gpu_usage);
-        lv_label_set_text(s_pc_gpu_val, buf);
-        if (st.gpu_temp > 0) {
-            snprintf(buf, sizeof(buf), "%.0f C", st.gpu_temp);
-        } else {
-            snprintf(buf, sizeof(buf), "-- C");
-        }
-        lv_label_set_text(s_pc_gpu_temp_label, buf);
-        lv_label_set_text(s_pc_gpu_title, "GPU");
-        lv_obj_set_style_text_color(s_pc_gpu_title, lv_color_hex(0x8B5CF6), 0);
-            } else {
-        /* No GPU - show CPU temp prominently */
-        lv_obj_clear_flag(s_pc_gpu_title, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_clear_flag(s_pc_gpu_val, LV_OBJ_FLAG_HIDDEN);
-        
-        lv_obj_add_flag(s_pc_gpu_temp_label, LV_OBJ_FLAG_HIDDEN);
-        if (st.cpu_temp > 0) {
-            snprintf(buf, sizeof(buf), "%.0f\302\260C", st.cpu_temp);
-        } else {
-            snprintf(buf, sizeof(buf), "--");
-        }
-        lv_label_set_text(s_pc_gpu_val, buf);
-        lv_label_set_text(s_pc_gpu_title, "CPU Temp");
-        lv_obj_set_style_text_color(s_pc_gpu_title, lv_color_hex(0x60A5FA), 0);
-            }
+    /* CPU temperature card */
+    lv_obj_clear_flag(s_pc_gpu_title, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_clear_flag(s_pc_gpu_val, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(s_pc_gpu_temp_label, LV_OBJ_FLAG_HIDDEN);
+    if (st.pc_connected && st.cpu_temp > 0) {
+        snprintf(buf, sizeof(buf), "%.0f\302\260C", st.cpu_temp);
+    } else {
+        snprintf(buf, sizeof(buf), "--");
+    }
+    lv_label_set_text(s_pc_gpu_val, buf);
+    lv_label_set_text(s_pc_gpu_title, "CPU Temp");
+    lv_obj_set_style_text_color(s_pc_gpu_title, lv_color_hex(0x60A5FA), 0);
 
     /* Memory */
 
@@ -575,6 +553,7 @@ static void refresh_pc_monitor_classic(void)
 
 
 static bool s_show_weather_clock = true;  /* which page is visible */
+static bool s_game_theme_active = false;
 
 
 
@@ -703,20 +682,44 @@ static void ui_refresh(void)
     app_state_t st;
     app_state_get(&st);
 
+    bool want_game_theme = (st.theme == 2 && st.pc_connected);
+    if (want_game_theme != s_game_theme_active) {
+        s_theme_id = st.theme;
+        s_weather_theme_id = st.weather_theme;
+
+        if (want_game_theme) {
+            destroy_weather_clock_by_id(s_weather_theme_id);
+            lv_obj_clean(lv_scr_act());
+            s_wc_cont = NULL;
+            s_pc_cont = NULL;
+            game_theme_create();
+            s_show_weather_clock = false;
+            s_game_theme_active = true;
+            return;
+        }
+
+        game_theme_destroy();
+        lv_obj_clean(lv_scr_act());
+        s_wc_cont = NULL;
+        s_pc_cont = NULL;
+        s_game_theme_active = false;
+        create_ui();
+        return;
+    }
+
+    if (s_game_theme_active) {
+        if (st.weather_theme != s_weather_theme_id) {
+            s_weather_theme_id = st.weather_theme;
+        }
+        refresh_pc_monitor();
+        return;
+    }
+
     /* Check for theme change */
     if (st.theme != s_theme_id) {
         int old_theme = s_theme_id;
-        int old_weather_theme = s_weather_theme_id;
         s_theme_id = st.theme;
         s_weather_theme_id = st.weather_theme;
-        if (s_theme_id == 2) {
-            /* Switch to game theme: clean screen, create widgets on current screen */
-            destroy_weather_clock_by_id(old_weather_theme);
-            lv_obj_clean(lv_scr_act());
-            game_theme_create();
-            s_show_weather_clock = false;
-            return;
-        }
         /* Switch to classic theme: destroy game widgets, recreate classic */
         if (old_theme == 2) { game_theme_destroy(); }
         lv_obj_clean(lv_scr_act());
@@ -727,16 +730,9 @@ static void ui_refresh(void)
     if (st.weather_theme != s_weather_theme_id) {
         int old_weather_theme = s_weather_theme_id;
         s_weather_theme_id = st.weather_theme;
-        if (s_theme_id != 2) {
+        if (!s_game_theme_active) {
             recreate_weather_clock_ui(old_weather_theme);
         }
-    }
-
-
-    /* In game theme mode, just refresh and skip auto-switch */
-    if (s_theme_id == 2) {
-        refresh_pc_monitor();
-        return;
     }
 
     /* Auto-switch mode based on PC connection */
@@ -762,7 +758,9 @@ static void ui_task(void *arg)
     s_theme_id = st.theme;
     s_weather_theme_id = st.weather_theme;
 
-    if (s_theme_id == 2) {
+    s_game_theme_active = (s_theme_id == 2 && st.pc_connected);
+
+    if (s_game_theme_active) {
         game_theme_create();
         s_show_weather_clock = false;
     } else {
@@ -801,10 +799,6 @@ void app_ui_start(void)
         ESP_LOGE(APPUI_TAG, "FAILED to create ui_task! ret=%d", ret);
     }
 }
-
-
-
-
 
 
 
